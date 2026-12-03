@@ -1,7 +1,30 @@
 <?php
 
+use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Admin\ScreenshotController;
+use App\Http\Controllers\ShareController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::get('/', fn () => redirect()->route('admin.screenshots.index'));
+
+Route::get('/s/{code}', [ShareController::class, 'show'])
+    ->where('code', '[A-Za-z0-9_-]+')
+    ->name('share.show');
+
+Route::get('/i/{code}', [ShareController::class, 'raw'])
+    ->where('code', '[A-Za-z0-9_-]+')
+    ->name('share.raw');
+
+Route::middleware('guest')->group(function (): void {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
+});
+
+Route::post('/logout', [AuthController::class, 'logout'])
+    ->middleware('auth')
+    ->name('logout');
+
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(function (): void {
+    Route::get('/', [ScreenshotController::class, 'index'])->name('screenshots.index');
+    Route::delete('/screenshots/{screenshot}', [ScreenshotController::class, 'destroy'])->name('screenshots.destroy');
 });

@@ -15,11 +15,23 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $email = trim((string) config('snapshot.admin_email', ''));
+        $password = (string) config('snapshot.admin_password', '');
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        if ($email === '' || $password === '') {
+            $this->command?->warn('Skipped admin seeding: set SNAPSHOT_ADMIN_EMAIL and SNAPSHOT_ADMIN_PASSWORD in .env.');
+
+            return;
+        }
+
+        User::updateOrCreate(
+            ['email' => $email],
+            [
+                'name' => 'Admin',
+                'password' => $password,
+                'is_admin' => true,
+                'email_verified_at' => now(),
+            ],
+        );
     }
 }
