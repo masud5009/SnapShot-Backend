@@ -1,110 +1,78 @@
+<div align="center">
+
 # SnapShot Backend
 
-Laravel 13 + MySQL upload server, public screenshot viewer, and admin-only dashboard for the **SnapShot** Windows desktop application.
+**Self-hosted upload API, public share viewer, and admin panel for the [SnapShot](https://github.com/masud5009/SnapShot) Windows desktop app.**
 
-> **Desktop App Repository:** Download or build the Windows screenshot client from **[SnapShot](https://github.com/masud5009/SnapShot)**.
+[![PHP](https://img.shields.io/badge/PHP-8.3%2B-777BB4?style=flat-square&logo=php&logoColor=white)](https://www.php.net/)
+[![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?style=flat-square&logo=laravel&logoColor=white)](https://laravel.com/)
+[![MySQL](https://img.shields.io/badge/MySQL-8.0%2B-4479A1?style=flat-square&logo=mysql&logoColor=white)](https://www.mysql.com/)
+[![Desktop Client](https://img.shields.io/badge/Client-SnapShot%20Windows-8a5fd5?style=flat-square&logo=windows)](https://github.com/masud5009/SnapShot)
 
----
+[**Download Windows App**](https://github.com/masud5009/SnapShot/releases/latest) · [**Client Repository**](https://github.com/masud5009/SnapShot)
 
-## Features
-
-- **Desktop Upload API** (`POST /api/snapshot/upload`) matching the SnapShot client contract with per-client rate limiting and optional shared API key (`X-SnapShot-Key`)
-- **Public Share Pages** (`GET /s/{code}` and `GET /i/{code}`) with copy link, raw view, download, and view counter
-- **Admin-Only Panel** (`/login` and `/admin`):
-  - No public registration; only users with `is_admin = true` can sign in
-  - Paginated screenshot list (20 per page), search (`code`, `client_id`, `ip_address`, `original_name`), storage & view stats, and delete (removes DB row + stored file)
-- **cPanel-Friendly Design**:
-  - Pure Blade views with self-contained CSS (no React, Vue, Vite, or Node build step required)
-  - Images stream through Laravel routes (`GET /i/{code}`) so `php artisan storage:link` symlinks are never needed
+</div>
 
 ---
 
-## Security Practices
+## Overview
 
-- **No hardcoded credentials**: Admin credentials (`SNAPSHOT_ADMIN_EMAIL`, `SNAPSHOT_ADMIN_PASSWORD`) and optional upload key (`SNAPSHOT_API_KEY`) are read from `.env` only.
-- **Admin-only access**: `AuthController` requires `is_admin = true` at login, and `EnsureAdmin` middleware protects all `/admin` routes.
-- **Ignored sensitive files**: `.env`, `vendor/`, and `storage/app/private/*` (uploaded screenshots) are excluded from Git.
+- **Zero Node/Build Runtime**: Pure server-rendered Blade templates with self-contained CSS (no React, Vue, or Vite build required).
+- **cPanel Shared Hosting Ready**: Streams images directly via `/i/{code}`, eliminating `php artisan storage:link` symlink issues on shared hosts.
+- **Admin-Only Security**: No public registration, `is_admin`-enforced authentication, rate-limited login & upload endpoints, and environment-only secrets.
 
 ---
 
-## Local Setup (Laragon / localhost)
-
-### 1. Clone & install PHP dependencies
+## Quick Start (Local / Laragon)
 
 ```sh
 git clone https://github.com/masud5009/SnapShot-Backend.git
 cd SnapShot-Backend
 composer install
-```
-
-### 2. Configure `.env`
-
-Copy `.env.example` to `.env` and generate the app key:
-
-```sh
 cp .env.example .env
 php artisan key:generate
 ```
 
-Create a MySQL database (e.g. `snapshot`) and update `.env`:
-
-```env
-APP_NAME=SnapShot
-APP_ENV=local
-APP_DEBUG=true
-APP_URL=http://snapshot.test
-
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=snapshot
-DB_USERNAME=root
-DB_PASSWORD=
-
-SNAPSHOT_API_KEY=
-SNAPSHOT_ADMIN_EMAIL=admin@example.com
-SNAPSHOT_ADMIN_PASSWORD=your-strong-password
-```
-
-### 3. Migrate & seed the admin user
+Create a MySQL database (e.g. `snapshot`), configure `.env` (see table below), then run:
 
 ```sh
 php artisan migrate
 php artisan db:seed
 ```
 
-### 4. Open in browser & connect the desktop app
+Open **`http://snapshot.test/admin`** (or start `php artisan serve` and open `http://127.0.0.1:8000/admin`) and sign in with the admin credentials you set in `.env`.
 
-- **Admin Panel**: `http://snapshot.test/admin` (or run `php artisan serve` and open `http://127.0.0.1:8000/admin`)
-- **Desktop Client**: Follow the [SnapShot README](https://github.com/masud5009/SnapShot#connecting-to-your-backend-safe-configuration) to set `upload_url` to `http://snapshot.test/api/snapshot/upload` (or `http://127.0.0.1:8000/api/snapshot/upload`).
+> To connect the Windows desktop client, follow the [SnapShot Client Configuration Guide](https://github.com/masud5009/SnapShot#connecting-to-your-backend).
+
+---
+
+## Environment Configuration (`.env`)
+
+| Variable | Description | Example / Default |
+| :--- | :--- | :--- |
+| `APP_URL` | Public base URL of your backend | `https://your-domain.com` |
+| `DB_DATABASE` | MySQL database name | `snapshot` |
+| `DB_USERNAME` | MySQL user | `root` |
+| `DB_PASSWORD` | MySQL password | *(empty locally)* |
+| `SNAPSHOT_ADMIN_EMAIL` | Admin account email seeded by `DatabaseSeeder` | `admin@example.com` |
+| `SNAPSHOT_ADMIN_PASSWORD` | Admin account password seeded by `DatabaseSeeder` | *(strong password)* |
+| `SNAPSHOT_API_KEY` | Optional shared key checked against `X-SnapShot-Key` header | *(empty = open with rate limit)* |
+| `SNAPSHOT_MAX_UPLOAD_KB` | Maximum upload file size in KB | `20480` *(20 MB)* |
+| `SNAPSHOT_ADMIN_PER_PAGE` | Screenshots per page in `/admin` | `20` |
+
+> **Security Note**: Never commit `.env`, database dumps, or `storage/app/private/*` to source control. `DatabaseSeeder` intentionally skips seeding if `SNAPSHOT_ADMIN_EMAIL` or `SNAPSHOT_ADMIN_PASSWORD` is empty.
 
 ---
 
 ## cPanel Deployment Guide
 
-1. **Create a MySQL database & user** in cPanel (`MySQL Databases`) and assign all privileges.
-2. **Upload the project** (with `vendor/` included, or run `composer install --no-dev --optimize-autoloader` via cPanel Terminal).
-3. **Set Document Root (recommended)**: Point your domain/subdomain document root to the `public/` folder.
-   - If you must upload into `public_html/` directly, the included root `.htaccess` blocks access to `.env` and internal folders while routing requests to `public/`.
-4. **Create `.env`** on the server (copy `.env.example`) with production values:
-   ```env
-   APP_NAME=SnapShot
-   APP_ENV=production
-   APP_DEBUG=false
-   APP_URL=https://your-domain.com
-
-   DB_CONNECTION=mysql
-   DB_HOST=127.0.0.1
-   DB_PORT=3306
-   DB_DATABASE=your_cpanel_db
-   DB_USERNAME=your_cpanel_user
-   DB_PASSWORD=your_cpanel_password
-
-   SNAPSHOT_API_KEY=your-optional-random-secret
-   SNAPSHOT_ADMIN_EMAIL=your-admin@example.com
-   SNAPSHOT_ADMIN_PASSWORD=your-strong-password
-   ```
-5. **Run migrations & seeder** (via cPanel Terminal, or import your local MySQL dump):
+1. **Create Database**: In cPanel → *MySQL Databases*, create a database and user with full privileges.
+2. **Upload Files**: Upload the project (including `vendor/`, or run `composer install --no-dev --optimize-autoloader` in cPanel Terminal).
+3. **Configure Web Root**:
+   - **Recommended**: Point your domain/subdomain **Document Root** to `public/`.
+   - **Fallback (`public_html/`)**: The included root `.htaccess` blocks direct access to `.env` and internal folders while routing requests to `public/`.
+4. **Configure `.env`**: Copy `.env.example` to `.env` with `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://your-domain.com`, your cPanel MySQL credentials, and admin/API keys.
+5. **Migrate & Optimize**:
    ```sh
    php artisan key:generate --force
    php artisan migrate --force
@@ -112,21 +80,19 @@ php artisan db:seed
    php artisan optimize
    ```
 6. **Permissions**: Ensure `storage/` and `bootstrap/cache/` are writable (`755`).
-7. **Connect desktop app**: Set `DEFAULT_UPLOAD_URL = "https://your-domain.com/api/snapshot/upload"` (and `DEFAULT_API_KEY` if configured) in `uploader.py` in the [SnapShot](https://github.com/masud5009/SnapShot) desktop repo and run `build.bat`.
 
 ---
 
-## API Reference
+## Routes & API Contract
 
-### `POST /api/snapshot/upload`
-
-- **Headers**:
-  - `X-Client-Id`: Optional client identifier (used for rate limiting & admin tracking)
-  - `X-SnapShot-Key`: Required only if `SNAPSHOT_API_KEY` is set in `.env`
-  - `Accept`: `application/json`
-- **Body**: `multipart/form-data` with field `image` (`png`, `jpg`, `jpeg`, `webp`; max `SNAPSHOT_MAX_UPLOAD_KB`, default 20 MB)
-- **Success (`201`)**: `{"url": "https://your-domain.com/s/Xk29aB7q"}`
-- **Error (`4xx/5xx`)**: `{"message": "Human readable reason"}`
+| Method & Path | Auth | Purpose |
+| :--- | :--- | :--- |
+| `POST /api/snapshot/upload` | Optional `X-SnapShot-Key` | Accepts `multipart/form-data` (`image`), throttled at 30/min per `X-Client-Id`/IP; returns `201` `{"url": ".../s/{code}"}` |
+| `GET /s/{code}` | Public | Screenshot share page with Copy Link, Raw Image, Download, and view counter |
+| `GET /i/{code}` | Public | Streams stored image (`?download=1` triggers file download) |
+| `GET /login`, `POST /login` | Guest | Admin sign-in (rejects non-admin accounts, rate-limited) |
+| `GET /admin` | `auth` + `admin` | Paginated screenshot list, search, stats, and delete |
+| `DELETE /admin/screenshots/{id}` | `auth` + `admin` | Deletes database record and stored image file |
 
 ---
 
