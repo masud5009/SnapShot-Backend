@@ -29,6 +29,7 @@ class DatabaseSeeder extends Seeder
             ['email' => $email],
             [
                 'name' => 'Admin',
+                'username' => Str::before($email, '@'),
                 'password' => $password,
                 'is_admin' => true,
                 'email_verified_at' => now(),

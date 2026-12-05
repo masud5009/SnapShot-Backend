@@ -77,6 +77,9 @@
         text-transform: uppercase;
         flex-shrink: 0;
     }
+    .avatar-img {
+        object-fit: cover;
+    }
     .user-meta { flex: 1; min-width: 0; }
     .user-role {
         font-size: 11px;
@@ -214,13 +217,21 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                 <span>Change Password</span>
             </a>
+            <a href="{{ route('admin.profile.edit') }}" class="side-link {{ request()->routeIs('admin.profile.*') ? 'active' : '' }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg>
+                <span>Edit Profile</span>
+            </a>
         </nav>
 
         <div class="side-footer">
             <div class="user-box">
-                <span class="avatar">{{ mb_substr(auth()->user()->email, 0, 1) }}</span>
+                @if (auth()->user()->profile_image)
+                    <img src="{{ asset(auth()->user()->profile_image) }}" alt="" class="avatar avatar-img">
+                @else
+                    <span class="avatar">{{ mb_substr(auth()->user()->name ?: auth()->user()->email, 0, 1) }}</span>
+                @endif
                 <div class="user-meta">
-                    <div class="user-role">Administrator</div>
+                    <div class="user-role">{{ auth()->user()->name ?: 'Administrator' }}</div>
                     <div class="user-email" title="{{ auth()->user()->email }}">{{ auth()->user()->email }}</div>
                 </div>
                 <form method="POST" action="{{ route('logout') }}">
