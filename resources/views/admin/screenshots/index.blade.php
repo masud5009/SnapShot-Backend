@@ -1,28 +1,49 @@
-@extends('layouts.app')
+@extends('layouts.admin')
 
 @section('title', 'Screenshots - SnapShot Admin')
+@section('page_title', 'Screenshots')
 
 @push('styles')
-    .stats-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-        gap: 14px;
-        margin-bottom: 22px;
-    }
-    .stat-card {
+    .filters {
         padding: 16px 18px;
+        margin-bottom: 18px;
     }
-    .stat-label {
-        font-size: 12px;
+    .filter-grid {
+        display: grid;
+        grid-template-columns: 2fr 1.4fr 1fr 1fr 1.2fr;
+        gap: 12px;
+    }
+    .filter-grid .field { margin: 0; }
+    .filter-grid label {
+        display: block;
+        margin-bottom: 5px;
+        font-size: 11.5px;
+        font-weight: 600;
         text-transform: uppercase;
-        letter-spacing: 0.6px;
+        letter-spacing: 0.4px;
         color: var(--muted);
-        margin-bottom: 6px;
     }
-    .stat-value {
-        font-size: 22px;
-        font-weight: 700;
+    .filter-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 14px;
     }
+    .input,
+    .select {
+        height: 38px;
+    }
+    .select {
+        width: 100%;
+        padding: 0 10px;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: var(--text);
+        font-size: 14px;
+        outline: none;
+    }
+    .select:focus { border-color: var(--accent); }
     .toolbar {
         display: flex;
         align-items: center;
@@ -77,7 +98,7 @@
         font-size: 12px;
         color: var(--muted);
     }
-    .actions {
+    .row-actions {
         display: flex;
         align-items: center;
         gap: 6px;
@@ -95,63 +116,48 @@
     }
 @endpush
 
-@section('body')
-<header class="topbar">
-    <a href="{{ route('admin.screenshots.index') }}" class="brand">
-        <span class="brand-mark" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/>
-                <path d="M12 9v6M9 12h6"/>
-            </svg>
-        </span>
-        <span>SnapShot Admin</span>
-    </a>
-
-    <div class="actions">
-        <span class="mono">{{ auth()->user()->email }}</span>
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit" class="btn btn-sm">Logout</button>
-        </form>
-    </div>
-</header>
-
-<main class="container">
-    <div class="page-header">
-        <h1>Screenshots</h1>
-    </div>
-
+@section('content')
     @if (session('status'))
         <div class="alert alert-success">{{ session('status') }}</div>
     @endif
 
-    <section class="stats-grid">
-        <div class="card stat-card">
-            <div class="stat-label">Total Images</div>
-            <div class="stat-value">{{ number_format($totalCount) }}</div>
+    <form method="GET" action="{{ route('admin.screenshots.index') }}" class="card filters">
+        <div class="filter-grid">
+            <div class="field">
+                <label for="f-q">Search</label>
+                <input class="input" id="f-q" type="search" name="q" value="{{ $search }}" placeholder="Code, client ID, or filename">
+            </div>
+            <div class="field">
+                <label for="f-ip">IP Address</label>
+                <select class="select" id="f-ip" name="ip">
+                    <option value="">All IPs</option>
+                    @foreach ($storedIps as $storedIp)
+                        <option value="{{ $storedIp }}" {{ $ip === $storedIp ? 'selected' : '' }}>{{ $storedIp }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="field">
+                <label for="f-from">Date From</label>
+                <input class="input" id="f-from" type="date" name="date_from" value="{{ $dateFrom }}">
+            </div>
+            <div class="field">
+                <label for="f-to">Date To</label>
+                <input class="input" id="f-to" type="date" name="date_to" value="{{ $dateTo }}">
+            </div>
+            <div class="field">
+                <label for="f-sort">Sort By</label>
+                <select class="select" id="f-sort" name="sort">
+                    <option value="newest" {{ $sort === 'newest' ? 'selected' : '' }}>Newest First</option>
+                    <option value="oldest" {{ $sort === 'oldest' ? 'selected' : '' }}>Oldest First</option>
+                    <option value="views" {{ $sort === 'views' ? 'selected' : '' }}>Most Viewed</option>
+                    <option value="size" {{ $sort === 'size' ? 'selected' : '' }}>Largest Size</option>
+                </select>
+            </div>
         </div>
-        <div class="card stat-card">
-            <div class="stat-label">Storage Used</div>
-            <div class="stat-value">{{ $totalSize }}</div>
-        </div>
-        <div class="card stat-card">
-            <div class="stat-label">Total Views</div>
-            <div class="stat-value">{{ number_format($totalViews) }}</div>
-        </div>
-    </section>
-
-    <form method="GET" action="{{ route('admin.screenshots.index') }}" class="toolbar">
-        <input
-            type="search"
-            name="q"
-            value="{{ $search }}"
-            placeholder="Search by code, client ID, IP, or filename"
-            class="input search-input"
-        >
-        <button type="submit" class="btn btn-primary">Search</button>
-        @if ($search !== '')
+        <div class="filter-actions">
             <a href="{{ route('admin.screenshots.index') }}" class="btn">Clear</a>
-        @endif
+            <button type="submit" class="btn btn-primary">Apply Filters</button>
+        </div>
     </form>
 
     <div class="card">
@@ -198,7 +204,7 @@
                                 <td>{{ number_format($shot->views_count) }}</td>
                                 <td class="mono">{{ $shot->created_at?->format('Y-m-d H:i') }}</td>
                                 <td>
-                                    <div class="actions">
+                                    <div class="row-actions">
                                         <a href="{{ $shot->shareUrl() }}" target="_blank" rel="noopener" class="btn btn-sm">Open</a>
                                         <button type="button" class="btn btn-sm js-copy-link" data-url="{{ $shot->shareUrl() }}">Copy Link</button>
                                         <a href="{{ $shot->downloadUrl() }}" class="btn btn-sm">Download</a>
@@ -222,7 +228,6 @@
             @endif
         @endif
     </div>
-</main>
 @endsection
 
 @push('scripts')
