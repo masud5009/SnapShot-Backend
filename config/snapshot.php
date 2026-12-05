@@ -3,18 +3,6 @@
 return [
     /*
     |--------------------------------------------------------------------------
-    | Optional Shared Upload Key
-    |--------------------------------------------------------------------------
-    |
-    | If set, incoming desktop uploads must include a matching X-SnapShot-Key
-    | header. Leave empty to accept uploads without a shared key (protected
-    | by per-client rate limiting).
-    |
-    */
-    'api_key' => env('SNAPSHOT_API_KEY', ''),
-
-    /*
-    |--------------------------------------------------------------------------
     | Admin Seeder Credentials
     |--------------------------------------------------------------------------
     |

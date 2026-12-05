@@ -94,10 +94,6 @@
         word-break: break-all;
         user-select: all;
     }
-    .legacy-note {
-        font-size: 12.5px;
-        color: var(--muted);
-    }
     .row-actions {
         display: flex;
         align-items: center;
@@ -189,11 +185,6 @@
                 </div>
                 <button type="submit" class="btn btn-primary">Generate Key</button>
             </form>
-            @if ($legacyKey !== '')
-                <p class="legacy-note" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border)">
-                    The shared key from <span class="mono">.env</span> (<span class="mono">SNAPSHOT_API_KEY</span>) also remains valid. Leave it empty in production to allow only managed keys.
-                </p>
-            @endif
         </div>
     </div>
 @endsection

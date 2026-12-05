@@ -17,7 +17,6 @@ class ApiKeyController extends Controller
     {
         return view('admin.api-keys', [
             'keys' => ApiKey::query()->latest('id')->get(),
-            'legacyKey' => (string) config('snapshot.api_key', ''),
         ]);
     }
 

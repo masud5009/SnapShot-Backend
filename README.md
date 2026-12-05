@@ -56,7 +56,6 @@ Open **`http://snapshot.test/admin`** (or start `php artisan serve` and open `ht
 | `DB_PASSWORD` | MySQL password | *(empty locally)* |
 | `SNAPSHOT_ADMIN_EMAIL` | Admin account email seeded by `DatabaseSeeder` | `admin@example.com` |
 | `SNAPSHOT_ADMIN_PASSWORD` | Admin account password seeded by `DatabaseSeeder` | *(strong password)* |
-| `SNAPSHOT_API_KEY` | Optional shared key checked against `X-SnapShot-Key` header | *(empty = open with rate limit)* |
 | `SNAPSHOT_MAX_UPLOAD_KB` | Maximum upload file size in KB | `20480` *(20 MB)* |
 | `SNAPSHOT_ADMIN_PER_PAGE` | Screenshots per page in `/admin` | `20` |
 

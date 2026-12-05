@@ -90,9 +90,7 @@ class UploadController extends Controller
             return true;
         }
 
-        $expectedKey = (string) config('snapshot.api_key', '');
-
-        return $expectedKey !== '' && hash_equals($expectedKey, $providedKey);
+        return false;
     }
 
     private function generateUniqueCode(): string

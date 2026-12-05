@@ -35,9 +35,9 @@ class DatabaseSeeder extends Seeder
             ],
         );
 
-        // Give a fresh install a ready-to-use upload key when no shared key
-        // is configured. The plaintext is shown once in the console output.
-        if (ApiKey::count() === 0 && trim((string) config('snapshot.api_key', '')) === '') {
+        // Give a fresh install a ready-to-use upload key. The plaintext is
+        // shown once in the console output.
+        if (ApiKey::count() === 0) {
             $generated = ApiKey::generate();
 
             ApiKey::create([
