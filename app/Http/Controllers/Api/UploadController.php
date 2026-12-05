@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\ApiKey;
 use App\Models\Screenshot;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,12 +17,8 @@ class UploadController extends Controller
      */
     public function __invoke(Request $request): JsonResponse
     {
-        $expectedKey = (string) config('snapshot.api_key', '');
-        if ($expectedKey !== '') {
-            $providedKey = (string) $request->header('X-SnapShot-Key', '');
-            if (! hash_equals($expectedKey, $providedKey)) {
-                return response()->json(['message' => 'Invalid upload key.'], 401);
-            }
+        if (! $this->authorizeUpload($request)) {
+            return response()->json(['message' => 'Invalid upload key.'], 401);
         }
 
         $maxKb = (int) config('snapshot.max_upload_kb', 20480);
@@ -47,6 +44,8 @@ class UploadController extends Controller
         }
 
         try {
+            $retentionDays = \App\Models\Setting::retentionDays();
+
             $screenshot = Screenshot::create([
                 'code' => $code,
                 'disk_path' => $diskPath,
@@ -58,6 +57,7 @@ class UploadController extends Controller
                 'client_id' => $this->sanitizeHeader($request->header('X-Client-Id'), 64),
                 'ip_address' => $request->ip(),
                 'user_agent' => $this->sanitizeHeader($request->userAgent(), 255),
+                'expires_at' => $retentionDays > 0 ? now()->addDays($retentionDays) : null,
             ]);
         } catch (\Throwable $e) {
             Storage::disk($disk)->delete($diskPath);
@@ -68,6 +68,31 @@ class UploadController extends Controller
         return response()->json([
             'url' => route('share.show', ['code' => $screenshot->code]),
         ], 201);
+    }
+
+    /**
+     * Verify the upload key against managed API keys first, then the
+     * legacy configured shared key.
+     */
+    private function authorizeUpload(Request $request): bool
+    {
+        $providedKey = (string) $request->header('X-SnapShot-Key', '');
+
+        if ($providedKey === '') {
+            return false;
+        }
+
+        $managedKey = ApiKey::match($providedKey);
+
+        if ($managedKey !== null) {
+            $managedKey->forceFill(['last_used_at' => now()])->save();
+
+            return true;
+        }
+
+        $expectedKey = (string) config('snapshot.api_key', '');
+
+        return $expectedKey !== '' && hash_equals($expectedKey, $providedKey);
     }
 
     private function generateUniqueCode(): string

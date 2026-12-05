@@ -16,6 +16,11 @@ class ShareController extends Controller
     public function show(string $code): View
     {
         $screenshot = Screenshot::where('code', $code)->firstOrFail();
+
+        if ($screenshot->isExpired()) {
+            abort(404);
+        }
+
         $disk = (string) config('snapshot.disk', 'local');
 
         if (! Storage::disk($disk)->exists($screenshot->disk_path)) {
@@ -35,6 +40,11 @@ class ShareController extends Controller
     public function raw(Request $request, string $code): StreamedResponse
     {
         $screenshot = Screenshot::where('code', $code)->firstOrFail();
+
+        if ($screenshot->isExpired()) {
+            abort(404);
+        }
+
         $disk = (string) config('snapshot.disk', 'local');
 
         if (! Storage::disk($disk)->exists($screenshot->disk_path)) {

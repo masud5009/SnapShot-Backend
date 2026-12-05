@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
     'ip_address',
     'user_agent',
     'views_count',
+    'expires_at',
 ])]
 class Screenshot extends Model
 {
@@ -32,7 +33,16 @@ class Screenshot extends Model
             'width' => 'integer',
             'height' => 'integer',
             'views_count' => 'integer',
+            'expires_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Whether the screenshot has an expiry that has passed.
+     */
+    public function isExpired(): bool
+    {
+        return $this->expires_at !== null && $this->expires_at->isPast();
     }
 
     public function shareUrl(): string

@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\ApiKey;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -33,5 +34,25 @@ class DatabaseSeeder extends Seeder
                 'email_verified_at' => now(),
             ],
         );
+
+        // Give a fresh install a ready-to-use upload key when no shared key
+        // is configured. The plaintext is shown once in the console output.
+        if (ApiKey::count() === 0 && trim((string) config('snapshot.api_key', '')) === '') {
+            $generated = ApiKey::generate();
+
+            ApiKey::create([
+                'name' => 'Default',
+                'key_prefix' => $generated['prefix'],
+                'key_hash' => $generated['hash'],
+                'enabled' => true,
+            ]);
+
+            $this->command?->newLine();
+            $this->command?->warn('==============================================');
+            $this->command?->warn(' Your upload API key (shown only this once):');
+            $this->command?->warn(" {$generated['plain']}");
+            $this->command?->warn(' Copy it now — your desktop app needs it as the X-SnapShot-Key header.');
+            $this->command?->warn('==============================================');
+        }
     }
 }

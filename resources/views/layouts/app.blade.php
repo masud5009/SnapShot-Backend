@@ -146,6 +146,11 @@
             outline: none;
         }
         .input:focus { border-color: var(--accent); }
+        .form-error {
+            margin-top: 6px;
+            font-size: 12.5px;
+            color: var(--danger);
+        }
         @stack('styles')
     </style>
     @stack('head')
