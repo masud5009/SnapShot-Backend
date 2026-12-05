@@ -25,10 +25,14 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::defaultView('pagination.snapshot');
 
-        RateLimiter::for('snapshot-upload', function (Request $request) {
-            $key = trim((string) $request->header('X-Client-Id', '')) ?: $request->ip();
+        \Illuminate\Validation\Rules\Password::defaults(
+            fn () => \Illuminate\Validation\Rules\Password::min(10)->letters()->numbers()
+        );
 
-            return Limit::perMinute(30)->by($key)->response(function () {
+        RateLimiter::for('snapshot-upload', function (Request $request) {
+            // Key strictly by IP: the X-Client-Id header is client-controlled and
+            // rotating it would otherwise bypass the limit entirely.
+            return Limit::perMinute(30)->by('upload:'.$request->ip())->response(function () {
                 return response()->json([
                     'message' => 'Too many uploads. Please wait a moment.',
                 ], 429);

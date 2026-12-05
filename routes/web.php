@@ -11,6 +11,7 @@ Route::get('/', fn () => redirect()->route('admin.dashboard'));
 
 Route::get('/s/{code}', [ShareController::class, 'show'])
     ->where('code', '[A-Za-z0-9_-]+')
+    ->middleware('throttle:30,1')
     ->name('share.show');
 
 Route::get('/i/{code}', [ShareController::class, 'raw'])
