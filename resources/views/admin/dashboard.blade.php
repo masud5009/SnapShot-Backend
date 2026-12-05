@@ -108,6 +108,41 @@
         text-align: center;
         color: var(--muted);
     }
+    .chart {
+        display: flex;
+        align-items: stretch;
+        gap: 8px;
+        padding: 18px 20px;
+        overflow-x: auto;
+    }
+    .chart-col {
+        flex: 1;
+        min-width: 28px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 6px;
+        height: 170px;
+    }
+    .chart-count {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--muted);
+    }
+    .chart-bar {
+        width: 100%;
+        max-width: 34px;
+        border-radius: 5px 5px 2px 2px;
+        background: rgba(138, 95, 213, 0.7);
+        transition: background 0.15s ease;
+    }
+    .chart-col:hover .chart-bar { background: var(--accent); }
+    .chart-label {
+        font-size: 10.5px;
+        color: var(--muted);
+        white-space: nowrap;
+    }
 @endpush
 
 @section('content')
@@ -156,6 +191,21 @@
             <div class="stat-value">{{ number_format($weekCount) }}</div>
         </div>
     </section>
+
+    <div class="card" style="margin-bottom: 22px;">
+        <div class="card-head">
+            <h2>Uploads - Last 14 Days</h2>
+        </div>
+        <div class="chart">
+            @foreach ($activity as $day)
+                <div class="chart-col" title="{{ $day['label'] }}: {{ number_format($day['count']) }} uploads">
+                    <span class="chart-count">{{ $day['count'] > 0 ? number_format($day['count']) : '' }}</span>
+                    <div class="chart-bar" style="height: {{ max(4, round($day['count'] / max($activity->max('count'), 1) * 120)) }}px;"></div>
+                    <span class="chart-label">{{ $day['label'] }}</span>
+                </div>
+            @endforeach
+        </div>
+    </div>
 
     <div class="card">
         <div class="card-head">
