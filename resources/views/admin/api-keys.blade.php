@@ -18,7 +18,12 @@
         font-size: 15px;
         font-weight: 700;
     }
-    .new-key-card .field { margin: 14px 0 0; }
+    .new-key-card .field { margin: 14px 0 16px; }
+    .new-key-card form .btn {
+        display: inline-flex;
+        padding: 10px 22px;
+        font-size: 13.5px;
+    }
     .new-key-card label {
         display: block;
         margin-bottom: 6px;
