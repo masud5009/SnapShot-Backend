@@ -70,7 +70,7 @@ Open **`http://snapshot.test/admin`** (or start `php artisan serve` and open `ht
 3. **Configure Web Root**:
    - **Recommended**: Point your domain/subdomain **Document Root** to `public/`.
    - **Fallback (`public_html/`)**: The included root `.htaccess` blocks direct access to `.env` and internal folders while routing requests to `public/`.
-4. **Configure `.env`**: Copy `.env.example` to `.env` with `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://your-domain.com`, your cPanel MySQL credentials, and admin/API keys.
+4. **Configure `.env`**: Copy `.env.example` to `.env` with `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://your-domain.com`, and your cPanel MySQL credentials.
 5. **Migrate & Optimize**:
    ```sh
    php artisan key:generate --force
@@ -86,12 +86,17 @@ Open **`http://snapshot.test/admin`** (or start `php artisan serve` and open `ht
 
 | Method & Path | Auth | Purpose |
 | :--- | :--- | :--- |
-| `POST /api/snapshot/upload` | Optional `X-SnapShot-Key` | Accepts `multipart/form-data` (`image`), throttled at 30/min per `X-Client-Id`/IP; returns `201` `{"url": ".../s/{code}"}` |
+| `POST /api/snapshot/upload` | Required `X-SnapShot-Key` | Accepts `multipart/form-data` (`image`), throttled at 30/min per IP; returns `201` `{"url": ".../s/{code}"}` |
 | `GET /s/{code}` | Public | Screenshot share page with Copy Link, Raw Image, Download, and view counter |
 | `GET /i/{code}` | Public | Streams stored image (`?download=1` triggers file download) |
 | `GET /login`, `POST /login` | Guest | Admin sign-in (rejects non-admin accounts, rate-limited) |
-| `GET /admin` | `auth` + `admin` | Paginated screenshot list, search, stats, and delete |
+| `GET /admin` | `auth` + `admin` | Dashboard with stats, 14-day upload chart, and recent uploads |
+| `GET /admin/screenshots` | `auth` + `admin` | Filterable screenshot list (search, IP, date range, sort), bulk delete, CSV export |
 | `DELETE /admin/screenshots/{id}` | `auth` + `admin` | Deletes database record and stored image file |
+
+### Upload API Key
+
+An upload key is **created automatically** on first `db:seed` and printed to the console once — copy it into the desktop app's `config.json` (`api_key`). To replace it later, run `php artisan screenshots:key-rotate` (old keys are disabled, the new one is printed once).
 
 ---
 
